@@ -23,9 +23,9 @@ This is a quickstart template to easily build and deploy a custom remote MCP ser
 + [Python](https://www.python.org/downloads/) version 3.11 or higher
 + [Azure Functions Core Tools](https://learn.microsoft.com/azure/azure-functions/functions-run-local?pivots=programming-language-python#install-the-azure-functions-core-tools) >= `4.0.7030`
 + [Azure Developer CLI](https://aka.ms/azd)
-+ To use Visual Studio Code to run and debug locally:
-  + [Visual Studio Code](https://code.visualstudio.com/)
-  + [Azure Functions extension](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurefunctions)
++ [Windsurf](https://windsurf.ai/) if you want editor-integrated MCP tooling. Inside Windsurf install:
+  + [Azure Functions extension](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurefunctions) for Azure tooling
+  + [Python extension](https://marketplace.visualstudio.com/items?itemName=ms-python.python) for language support
 
 ## Prepare your local environment
 
@@ -38,7 +38,7 @@ An Azure Storage Emulator is required for this particular sample.
         mcr.microsoft.com/azure-storage/azurite
     ```
 
->**Note** if you use Azurite coming from VS Code extension you need to run `Azurite: Start` now or you will see errors.
+>**Note** if you rely on the Azurite instance provided by Windsurf's Azure Functions extension, run `Azurite: Start` now or you will see errors.
 
 ## Run your MCP Server locally from the terminal
 
@@ -54,7 +54,7 @@ An Azure Storage Emulator is required for this particular sample.
    pip install -r requirements.txt
    ```
 
->**Note** it is a best practice to create a Virtual Environment before doing the `pip install` to avoid dependency issues/collisions, or if you are running in CodeSpaces.  See [Python Environments in VS Code](https://code.visualstudio.com/docs/python/environments#_creating-environments) for more information.
+>**Note** it is a best practice to create a Virtual Environment before doing the `pip install` to avoid dependency issues/collisions, or if you are running in CodeSpaces.  See the [official Python documentation on virtual environments](https://docs.python.org/3/library/venv.html) for more information.
 
 1. Start the Functions host locally:
 
@@ -67,16 +67,16 @@ An Azure Storage Emulator is required for this particular sample.
 
 ## Connect to the *local* MCP server from a client/host
 
-### VS Code - Copilot agent mode
+### Windsurf - Copilot agent mode
 
-1. **Add MCP Server** from command palette and add URL to your running Function app's SSE endpoint:
+1. In Windsurf, open the MCP panel (Activity Bar > MCP) or run **Windsurf: Add MCP Server** from the command palette (Ctrl+Shift+P). Add your running Function app's SSE endpoint:
 
     ```shell
     http://0.0.0.0:7071/runtime/webhooks/mcp/sse
     ```
 
-1. **List MCP Servers** from command palette and start the server
-1. In Copilot chat agent mode enter a prompt to trigger the tool, e.g., select some code and enter this prompt
+1. Use the MCP panel to start the server if it is not already running.
+1. In Copilot chat agent mode within Windsurf, enter a prompt to trigger the tool, e.g., select some code and enter this prompt
 
     ```plaintext
     Say Hello
@@ -96,10 +96,48 @@ An Azure Storage Emulator is required for this particular sample.
 
 ### MCP Inspector
 
+#### Option 1: Using the Port Checker Script (Recommended)
+
+**First, clean up any orphaned processes:**
+
+```powershell
+.\cleanup-inspector.ps1
+```
+
+**Then launch the inspector:**
+
+The project includes helper scripts that automatically check for port availability and prompt you to assign different ports if the defaults are in use.
+
+**For Windows (PowerShell):**
+
+```powershell
+.\start-inspector.ps1
+```
+
+**For Windows/Linux/Mac (Python):**
+
+```shell
+python start-inspector.py
+```
+
+The script will:
+- Check if the default inspector port (7001) and proxy port (6277) are available
+- Suggest alternative ports if defaults are in use
+- Prompt you to confirm or enter custom ports
+- Launch the inspector with the selected ports
+
+#### Option 2: Manual Launch
+
 1. In a **new terminal window**, install and run MCP Inspector
 
     ```shell
     npx @modelcontextprotocol/inspector
+    ```
+
+    If you encounter port conflicts, you can manually specify ports:
+
+    ```shell
+    npx @modelcontextprotocol/inspector --port 7001 --proxy-port 6278
     ```
 
 2. CTRL click to load the MCP Inspector web app from the URL displayed by the app (e.g. http://0.0.0.0:5173/#resources)
@@ -117,8 +155,8 @@ An Azure Storage Emulator is required for this particular sample.
 <img width="2002" height="927" alt="Screenshot 2025-08-12 101327" src="https://github.com/user-attachments/assets/fe7aca16-fb41-4cf2-86dd-d135b782ebc2" />
 
 
-## Deploy to Azure for Remote MCP from VSCode
-you can deploy azure function from the vscode using azure extension. login to azure. Look for Function App in Resource, right click and click "Deploy to Function App". you can also use Azure CLI to deploy the function app to Azure.
+## Deploy to Azure for Remote MCP from Windsurf
+Use the Azure view in Windsurf (provided by the Azure Functions extension) to deploy directly from the editor. Sign in to Azure, locate your Function App in the Azure explorer tree, right-click it, and choose **Deploy to Function App**. You can also use the Azure CLI to deploy the function app to Azure if you prefer terminal workflows.
 
 
 
@@ -135,8 +173,8 @@ For MCP Inspector, you can include the key in the URL:
 https://<funcappname>.azurewebsites.net/runtime/webhooks/mcp/sse?code=<your-mcp-extension-system-key>
 ```
 
-### Connect to remote MCP server in VS Code - GitHub Copilot
-For GitHub Copilot within VS Code, you should instead set the key as the `x-functions-key` header in `mcp.json`, and you would just use `https://<funcappname>.azurewebsites.net/runtime/webhooks/mcp/sse` for the URL. The following example uses an input and will prompt you to provide the key when you start the server from VS Code.  Note [mcp.json](.vscode/mcp.json) has already been included in this repo and will be picked up by VS Code.  Click Start on the server to be prompted for values including `functionapp-name` (in your /.azure/*/.env file) and `functions-mcp-extension-system-key` which can be obtained from CLI command above or API Keys in the portal for the Function App.  
+### Connect to remote MCP server in Windsurf - GitHub Copilot
+For GitHub Copilot within Windsurf, set the key as the `x-functions-key` header in your MCP configuration, and use `https://<funcappname>.azurewebsites.net/runtime/webhooks/mcp/sse` for the URL. The following example uses inputs and will prompt you to provide the key when you start the server from Windsurf.  Note [mcp.json](.vscode/mcp.json) has already been included in this repo; Windsurf can import this via the MCP panel (Use the panel menu > **Import Configuration From File**).  Click **Start** on the server to be prompted for values including `functionapp-name` (stored in your `/.azure/*/.env` file) and `functions-mcp-extension-system-key`, which can be obtained from the CLI command above or API Keys in the portal for the Function App.  
 
 ```json
 {
@@ -171,7 +209,7 @@ For GitHub Copilot within VS Code, you should instead set the key as the `x-func
 
 For MCP Inspector, you can include the key in the URL: `https://<funcappname>.azurewebsites.net/runtime/webhooks/mcp/sse?code=<your-mcp-extension-system-key>`.
 
-For GitHub Copilot within VS Code, you should instead set the key as the `x-functions-key` header in `mcp.json`, and you would just use `https://<funcappname>.azurewebsites.net/runtime/webhooks/mcp/sse` for the URL. The following example uses an input and will prompt you to provide the key when you start the server from VS Code:
+For GitHub Copilot within Windsurf, you should instead set the key as the `x-functions-key` header in `mcp.json`, and you would just use `https://<funcappname>.azurewebsites.net/runtime/webhooks/mcp/sse` for the URL. The following example uses an input and will prompt you to provide the key when you start the server from Windsurf:
 
 ```json
 {
